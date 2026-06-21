@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruang Kreasi: Seni Rupa 2D (Fase F)</title>
+    <style>
+        /* RESET & LAYOUT 16:9 FULLSCREEN */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body {
+            background-color: #0b0f19; /* Latar belakang gelap luar aplikasi */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden; /* Tanpa Scrolling */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #app-container {
+            width: 100vw;
+            max-width: 177.78vh; /* Aspek Rasio 16:9 */
+            height: 56.25vw;
+            max-height: 100vh;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            position: relative;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ========================================= */
+        /* SPLASH SCREEN STYLES                      */
+        /* ========================================= */
+        #splash-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #242a3e 0%, #111424 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+        .splash-logo {
+            width: 220px;
+            border-radius: 40px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            margin-bottom: 40px;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        /* Indikator Loading (Cincin Emas) */
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(241, 196, 15, 0.2);
+            border-top: 4px solid #f1c40f;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 30px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Tombol Mulai */
+        #btn-mulai {
+            display: none;
+            padding: 12px 50px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #f1c40f;
+            background: #111424;
+            border: 2px solid #f1c40f;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(241, 196, 15, 0.3), inset 0 0 10px rgba(241, 196, 15, 0.1);
+            transition: all 0.3s ease;
+            letter-spacing: 2px;
+        }
+        #btn-mulai:hover {
+            background: #f1c40f;
+            color: #111424;
+            box-shadow: 0 0 25px rgba(241, 196, 15, 0.6);
+            transform: scale(1.05);
+        }
+
+        /* ========================================= */
+        /* HEADER & TABS                             */
+        /* ========================================= */
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 12%;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+        h1 { font-size: 1.5rem; letter-spacing: 1px; display: flex; align-items: center; gap: 10px;}
+        .tabs {
+            display: flex;
+            gap: 10px;
+        }
+        .tab-btn {
+            padding: 10px 15px;
+            background-color: #34495e;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover { background-color: #e74c3c; transform: translateY(-2px); }
+        .tab-btn.active { background-color: #e74c3c; box-shadow: 0 4px 8px rgba(0,0,0,0.2); transform: scale(1.05);}
+
+        /* CONTENT AREA */
+        .content-area {
+            flex-grow: 1;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        .panel {
+            display: none;
+            height: 100%;
+            animation: fadeIn 0.5s ease;
+        }
+        .panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* TYPOGRAPHY & CARDS */
+        h2 { color: #2c3e50; margin-bottom: 15px; border-bottom: 3px solid #e74c3c; display: inline-block; padding-bottom: 5px;}
+        p, li { color: #34495e; font-size: 1.1rem; line-height: 1.6; margin-bottom: 10px; }
+        .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; height: 85%; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+
+        /* SIMULATION TAB SPECIFICS */
+        .sim-container { display: flex; height: 85%; gap: 20px; }
+        .tools { width: 30%; background: white; padding: 20px; border-radius: 12px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);}
+        .canvas-area { width: 70%; background: #ffffff; border: 3px dashed #bdc3c7; border-radius: 12px; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; transition: all 0.5s;}
+        .tool-btn { padding: 12px; background: #ecf0f1; border: 2px solid #bdc3c7; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; color: #2c3e50; }
+        .tool-btn:hover { background: #dcdde1; border-color: #95a5a6; transform: translateX(5px);}
+        .btn-reset { margin-top: auto; background: #e74c3c; color: white; border: none; }
+        .btn-reset:hover { background: #c0392b; transform: none; }
+
+        /* KANVAS EFEK TEKNIK */
+        #artwork { width: 85%; height: 85%; border-radius: 10px; transition: all 0.5s ease; background-color: transparent; }
+        .aquarel { background: radial-gradient(circle, #85c1e9 0%, #3498db 50%, #fdfbfb 100%); opacity: 0.8; filter: blur(3px); }
+        .plakat { background: linear-gradient(45deg, #e74c3c, #f1c40f, #2ecc71); border: 5px solid #27ae60; box-shadow: 5px 5px 15px rgba(0,0,0,0.2);}
+        .pointilis { background-image: radial-gradient(#2c3e50 15%, transparent 16%), radial-gradient(#2c3e50 15%, transparent 16%); background-size: 20px 20px; background-position: 0 0, 10px 10px; }
+        .dusel { background: linear-gradient(to right, #7f8c8d, #bdc3c7, #ecf0f1); box-shadow: inset 0 0 60px #2c3e50; }
+
+        /* LKPD */
+        textarea { width: 100%; height: 160px; resize: none; padding: 15px; border-radius: 8px; border: 2px solid #ecf0f1; font-family: inherit; font-size:1.1rem; margin-bottom: 15px; background: #fafafa; transition: border 0.3s;}
+        textarea:focus { outline: none; border-color: #3498db; background: white;}
+        .submit-btn { padding: 12px 25px; background: #2ecc71; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1.1rem; transition: background 0.3s;}
+        .submit-btn:hover { background: #27ae60; }
+
+        /* ========================================= */
+        /* TAB PENGEMBANG                            */
+        /* ========================================= */
+        .dev-card {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+            height: 85%;
+            background: linear-gradient(to right, #ffffff, #f8f9fa);
+            border-left: 8px solid #f1c40f;
+        }
+        .dev-photo-wrapper {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            flex-shrink: 0;
+            margin-left: 20px;
+        }
+        .dev-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%; 
+            border: 6px solid #2c3e50;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            background-color: #3498db;
+        }
+        .dev-photo-wrapper::after {
+            content: '';
+            position: absolute;
+            bottom: 5px;
+            right: 15px;
+            width: 40px;
+            height: 40px;
+            background-color: #f1c40f;
+            border-radius: 50%;
+            border: 4px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%232c3e50"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>');
+            background-size: 60%;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        .dev-info h3 {
+            font-size: 2.2rem;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        .dev-info h4 {
+            color: #e74c3c;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        .dev-info p {
+            font-size: 1.1rem;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .dev-info .badge {
+            display: inline-block;
+            background: #2c3e50;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <!-- SPLASH SCREEN -->
+        <div id="splash-screen">
+            <img src="my_custom_app_icon.png" alt="Ruang Kreasi Logo" class="splash-logo">
+            <div id="splash-loader" class="loader"></div>
+            <button id="btn-mulai" onclick="startApp()">MULAI</button>
+        </div>
+
+        <!-- MAIN APLIKASI -->
+        <header>
+            <h1><img src="my_custom_app_icon.png" style="width: 30px; border-radius: 5px;"> Ruang Kreasi: Seni Rupa 2D (Fase F)</h1>
+            <div class="tabs">
+                <button class="tab-btn active" onclick="openTab('teori')">Teori</button>
+                <button class="tab-btn" onclick="openTab('prosedur')">Prosedur</button>
+                <button class="tab-btn" onclick="openTab('simulasi')">Simulasi</button>
+                <button class="tab-btn" onclick="openTab('lkpd')">LKPD</button>
+                <button class="tab-btn" onclick="openTab('pengembang')">Pengembang</button>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <!-- TAB: TEORI -->
+            <div id="teori" class="panel active">
+                <h2>Bahan Kajian: Teknik Seni Rupa 2 Dimensi</h2>
+                <div class="card-grid">
+                    <div class="card">
+                        <p><strong>1. Teknik Aquarel:</strong> Sapuan warna tipis dan transparan menggunakan cat air, memberikan kesan ringan dan tembus pandang.</p>
+                        <p><strong>2. Teknik Plakat:</strong> Sapuan warna tebal dan menutup (opaque) menggunakan cat akrilik atau cat poster untuk hasil yang pekat dan kontras.</p>
+                        <p><strong>3. Teknik Pointilis:</strong> Menyusun titik-titik kecil warna berdekatan untuk menciptakan ilusi bentuk, tekstur, dan gradasi cahaya di mata pengamat.</p>
+                    </div>
+                    <div class="card">
+                        <p><strong>4. Teknik Dusel (Gosok):</strong> Menggambar dengan cara menggosok media kering (pensil/konte/pastel) untuk menciptakan gradasi gelap terang yang sangat halus.</p>
+                        <p><strong>5. Teknik Siluet (Blok):</strong> Menutup keseluruhan objek gambar dengan satu warna penuh (biasanya hitam) sehingga yang terlihat hanya siluet/bayangannya saja.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: PROSEDUR -->
+            <div id="prosedur" class="panel">
+                <h2>Prosedur Berkarya (Metodologi Penciptaan)</h2>
+                <div class="card" style="height: 85%;">
+                    <ol style="margin-left: 20px;">
+                        <li><strong>Tahap Eksplorasi (Pencarian Ide):</strong> Melakukan observasi lingkungan, riset, atau imajinasi untuk menemukan gagasan visual yang bermakna.</li>
+                        <li><strong>Tahap Perancangan (Sketsa):</strong> Memindahkan ide ke dalam bentuk sketsa kasar pada bidang datar dengan memperhatikan prinsip komposisi dan proporsi.</li>
+                        <li><strong>Tahap Eksekusi (Penerapan Teknik):</strong> Menerapkan teknik pilihan (Aquarel, Plakat, dll) menggunakan alat dan bahan yang dikuasai secara disiplin.</li>
+                        <li><strong>Tahap Finishing:</strong> Penyempurnaan detail, penyesuaian pencahayaan, serta pemberian lapisan pelindung (varnish/fiksatif) jika diperlukan.</li>
+                        <li><strong>Tahap Apresiasi (Pameran):</strong> Menampilkan karya seni untuk dikomunikasikan, dievaluasi, dan diapresiasi oleh publik atau guru pengampu.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- TAB: SIMULASI -->
+            <div id="simulasi" class="panel">
+                <h2>Lab Simulasi Teknik</h2>
+                <div class="sim-container">
+                    <div class="tools">
+                        <p style="font-size: 0.95rem; color: #7f8c8d; margin-bottom: 5px;">Pilih teknik untuk melihat efek visual pada kanvas:</p>
+                        <button class="tool-btn" onclick="applyTechnique('aquarel')">🎨 Terapkan Aquarel</button>
+                        <button class="tool-btn" onclick="applyTechnique('plakat')">🖌️ Terapkan Plakat</button>
+                        <button class="tool-btn" onclick="applyTechnique('pointilis')">✒️ Terapkan Pointilis</button>
+                        <button class="tool-btn" onclick="applyTechnique('dusel')">✏️ Terapkan Dusel</button>
+                        <button class="tool-btn btn-reset" onclick="applyTechnique('reset')">↺ Bersihkan Kanvas</button>
+                    </div>
+                    <div class="canvas-area">
+                        <div id="artwork"></div>
+                        <p id="canvas-text" style="position: absolute; color: #bdc3c7; font-weight: bold; font-size: 1.2rem; letter-spacing: 1px;">Bidang Kanvas Kosong</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: LKPD -->
+            <div id="lkpd" class="panel">
+                <h2>Lembar Kerja Peserta Didik (Refleksi)</h2>
+                <div class="card" style="height: 85%;">
+                    <p style="font-weight: bold; color: #2c3e50;">Pertanyaan Analisis:</p>
+                    <p>Setelah mencoba Lab Simulasi, teknik manakah yang menurutmu paling sesuai untuk mengekspresikan suasana "ketenangan" atau "kedamaian"? Jelaskan alasanmu secara singkat berdasarkan karakter goresan/warna dari teknik tersebut!</p>
+                    <textarea id="jawabanLKPD" placeholder="Ketik hasil analisismu di sini..."></textarea>
+                    <button class="submit-btn" onclick="submitLKPD()">Kirim Jawaban</button>
+                </div>
+            </div>
+
+            <!-- TAB: PENGEMBANG -->
+            <div id="pengembang" class="panel">
+                <h2>Profil Pengembang</h2>
+                <div class="card dev-card">
+                    <div class="dev-photo-wrapper">
+                        <img src="foto pengembang.jpeg" alt="Yuyun Dinidaswati" class="dev-photo">
+                    </div>
+                    <div class="dev-info">
+                        <h3>Yuyun Dinidaswati</h3>
+                        <h4>Pengembang & Pendidik Seni Budaya</h4>
+                        <p><strong>Aplikasi:</strong> Ruang Kreasi - Lab Maya Seni Rupa 2D</p>
+                        <p><strong>Kurikulum:</strong> Merdeka Belajar (Fase F - SMA)</p>
+                        <p><strong>Deskripsi:</strong> Media pembelajaran interaktif yang dirancang khusus tanpa scrolling untuk memfokuskan atensi siswa pada pemahaman teknik dasar dan prosedur penciptaan karya seni rupa dua dimensi.</p>
+                        <span class="badge">Versi 1.0 (Standalone Offline Edition)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================
+        // OFFLINE AUDIO SYNTHESIS (Web Audio API)
+        // Pengganti file MP3 dari internet
+        // =========================================
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(freq, type, duration, vol=0.1) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // 1. Suara Sambutan
+        function playSfxWelcome() {
+            playTone(440, 'sine', 0.5, 0.15); // Nada A
+            setTimeout(() => playTone(554.37, 'sine', 0.5, 0.15), 150); // Nada C#
+            setTimeout(() => playTone(659.25, 'sine', 1.0, 0.2), 300); // Nada E
+        }
+
+        // 2. Suara Klik Tombol
+        function playSfxClick() {
+            playTone(600, 'sine', 0.1, 0.05);
+        }
+
+        // 3. Suara Sukses (LKPD)
+        function playSfxSuccess() {
+            playTone(523.25, 'square', 0.1, 0.05);
+            setTimeout(() => playTone(659.25, 'square', 0.1, 0.05), 100);
+            setTimeout(() => playTone(783.99, 'square', 0.4, 0.08), 200);
+        }
+
+        // 4. Suara Sapuan Kuas (Simulasi White Noise)
+        function playSfxBrush() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const bufferSize = audioCtx.sampleRate * 0.2; // 0.2 detik
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1; // Membuat noise
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            
+            const bandpass = audioCtx.createBiquadFilter();
+            bandpass.type = 'bandpass';
+            bandpass.frequency.value = 800; // Frekuensi kuas
+            
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            
+            noise.connect(bandpass);
+            bandpass.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start();
+        }
+
+        // =========================================
+        // LOGIKA SPLASH SCREEN
+        // =========================================
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('splash-loader').style.display = 'none';
+                document.getElementById('btn-mulai').style.display = 'block';
+            }, 2000);
+        });
+
+        function startApp() {
+            const splashScreen = document.getElementById('splash-screen');
+            
+            // Panggil generator suara offline
+            playSfxWelcome();
+
+            splashScreen.style.opacity = '0';
+            setTimeout(() => {
+                splashScreen.style.visibility = 'hidden';
+            }, 800);
+        }
+
+        // =========================================
+        // LOGIKA APLIKASI UTAMA
+        // =========================================
+        
+        // Navigasi Tab
+        function openTab(tabId) {
+            playSfxClick(); // Suara offline
+            
+            const panels = document.querySelectorAll('.panel');
+            panels.forEach(panel => panel.classList.remove('active'));
+            
+            const btns = document.querySelectorAll('.tab-btn');
+            btns.forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Logika Simulasi Kanvas
+        function applyTechnique(technique) {
+            const artwork = document.getElementById('artwork');
+            const canvasText = document.getElementById('canvas-text');
+            
+            artwork.className = '';
+            
+            if (technique === 'reset') {
+                playSfxClick(); // Suara klik biasa untuk reset
+                canvasText.style.display = 'block';
+            } else {
+                playSfxBrush(); // Suara kuas offline
+                artwork.classList.add(technique);
+                canvasText.style.display = 'none';
+            }
+        }
+
+        // Logika LKPD
+        function submitLKPD() {
+            const text = document.getElementById('jawabanLKPD').value;
+            if(text.trim() === "") {
+                alert("Silakan isi jawaban terlebih dahulu!");
+            } else {
+                playSfxSuccess(); // Suara sukses offline
+                alert("Luar biasa! Jawaban analisismu berhasil disimpan.");
+                document.getElementById('jawabanLKPD').value = "";
+            }
+        }
+    </script>
+</body>
+</html>
